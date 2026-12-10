@@ -1131,6 +1131,18 @@ export class RiverClient {
     return this.request('POST', '/request/shows', { tvdbId, title, year })
   }
 
+  // getRequestAvailability reports whether Radarr / Sonarr are configured,
+  // so the UI can hide the Calendar when neither is. Booleans only.
+  async getRequestAvailability(): Promise<{ radarr: boolean; sonarr: boolean; enabled: boolean }> {
+    return this.request('GET', '/request/availability')
+  }
+
+  // getCalendar returns the combined Radarr + Sonarr calendar for [start, end]
+  // (YYYY-MM-DD). 503 when neither is configured.
+  async getCalendar(start: string, end: string): Promise<import('./types').CalendarItem[]> {
+    return this.request('GET', `/request/calendar?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`)
+  }
+
   // streamUrl builds a fully-qualified URL with the long-lived stream
   // token in the query string. Used for media URLs that go into <video>
   // / <audio> src — those can't carry an Authorization header, and the

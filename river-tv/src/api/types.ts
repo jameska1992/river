@@ -619,6 +619,21 @@ export interface ShowSearchResult {
   added: boolean
 }
 
+// Combined upcoming-release entry from Radarr (movies) and Sonarr (episodes).
+export interface CalendarItem {
+  type: 'movie' | 'episode'
+  title: string
+  episodeTitle?: string
+  seasonNumber?: number
+  episodeNumber?: number
+  releaseType?: 'digital' | 'physical' | 'cinema'
+  date: string
+  digitalRelease?: string
+  overview: string
+  poster: string
+  hasFile: boolean
+}
+
 // --- Audio tracks ---
 
 export interface AudioTrack extends BaseModel {

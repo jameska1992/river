@@ -29,6 +29,7 @@ type ImageProxyHandler struct {
 var allowedImageHosts = map[string]struct{}{
 	"image.tmdb.org":         {}, // movie + TV posters/backdrops
 	"covers.openlibrary.org": {}, // audiobook covers (river-meta-book)
+	"artworks.thetvdb.com":   {}, // Sonarr series posters (request calendar)
 }
 
 func NewImageProxyHandler() *ImageProxyHandler {

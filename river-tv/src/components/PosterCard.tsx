@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useFocusable } from '../hooks/useFocus'
 import { imageUrl } from '../util/imageUrl'
 import { useRowEnsureVisible } from './rowContext'
@@ -11,6 +12,8 @@ interface Props {
   // and the poster sizes via aspect-ratio. When false the card uses a
   // fixed pixel width (used by horizontal scrollers).
   fill?: boolean
+  // Overlaid on the poster's top-right corner (e.g. a "Requested" pill).
+  badge?: ReactNode
   autoFocus?: boolean
   overrides?: { up?: string; down?: string; left?: string; right?: string }
   onSelect?: () => void
@@ -18,7 +21,7 @@ interface Props {
 }
 
 export function PosterCard({
-  title, subtitle, imageSrc, aspect = 'portrait', fill, autoFocus, overrides, onSelect, onFocus,
+  title, subtitle, imageSrc, aspect = 'portrait', fill, badge, autoFocus, overrides, onSelect, onFocus,
 }: Props) {
   const ensureRowVisible = useRowEnsureVisible()
   const ref = useFocusable<HTMLDivElement>(onSelect, {
@@ -64,6 +67,7 @@ export function PosterCard({
         ) : (
           <div style={styles.placeholder}>{title.charAt(0)}</div>
         )}
+        {badge && <div style={styles.badge}>{badge}</div>}
       </div>
       <div style={styles.title}>{title}</div>
       {subtitle && <div style={styles.subtitle}>{subtitle}</div>}
@@ -86,9 +90,15 @@ const styles: Record<string, React.CSSProperties> = {
     scrollMargin: '2rem',
   },
   poster: {
+    position: 'relative',
     background: 'var(--bg-elev-2)',
     borderRadius: 'var(--radius-md)',
     overflow: 'hidden',
+  },
+  badge: {
+    position: 'absolute',
+    top: '0.5rem',
+    right: '0.5rem',
   },
   img: {
     width: '100%',

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import {
+  RiAddCircleLine,
   RiBookmarkLine,
   RiCalendarEventLine,
   RiFilmLine,
@@ -13,9 +14,9 @@ import {
   RiTv2Line,
   RiUserSharedLine,
 } from 'react-icons/ri'
-import { api } from '../api'
 import { useAuth } from '../context/authContext'
 import { useFocusable } from '../hooks/useFocus'
+import { useRequestAvailability } from '../hooks/useRequestAvailability'
 
 /*
  * Collapsible sidebar. Collapsed = a narrow icon rail; expanded = wider
@@ -43,30 +44,12 @@ const ITEMS: NavItem[] = [
   { label: 'Watchlist',   to: '/watchlist',   icon: <RiBookmarkLine />   },
 ]
 
-// Only shown when Radarr or Sonarr is configured (see useCalendarEnabled).
-const CALENDAR_ITEM: NavItem = { label: 'Calendar', to: '/calendar', icon: <RiCalendarEventLine /> }
-
-// The sidebar remounts on every page, so cache the availability answer per
-// server — otherwise the Calendar item would pop in after each navigation.
-const calendarEnabledCache = new Map<string, boolean>()
-
-function useCalendarEnabled(): boolean {
-  const base = api.apiBaseURL
-  const [enabled, setEnabled] = useState(() => calendarEnabledCache.get(base) ?? false)
-  useEffect(() => {
-    if (calendarEnabledCache.has(base)) return
-    let alive = true
-    api.getRequestAvailability()
-      .then(a => {
-        calendarEnabledCache.set(base, a.enabled)
-        if (alive) setEnabled(a.enabled)
-      })
-      // Hidden until confirmed available; don't cache so the next page retries.
-      .catch(() => {})
-    return () => { alive = false }
-  }, [base])
-  return enabled
-}
+// Only shown when Radarr or Sonarr is configured (see useRequestAvailability).
+// Order matches river-web's NavBar: Request, then Calendar.
+const REQUEST_ITEMS: NavItem[] = [
+  { label: 'Request',  to: '/request',  icon: <RiAddCircleLine />     },
+  { label: 'Calendar', to: '/calendar', icon: <RiCalendarEventLine /> },
+]
 
 export const SIDEBAR_RAIL_REM = 5
 export const SIDEBAR_EXPANDED_REM = 16
@@ -76,8 +59,8 @@ export function Sidebar() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [focusCount, setFocusCount] = useState(0)
-  const calendarEnabled = useCalendarEnabled()
-  const items = calendarEnabled ? [...ITEMS, CALENDAR_ITEM] : ITEMS
+  const requestsEnabled = useRequestAvailability()?.enabled ?? false
+  const items = requestsEnabled ? [...ITEMS, ...REQUEST_ITEMS] : ITEMS
 
   // One callback shared by all items — increments on focus-in, decrements
   // on focus-out. Two-callback transitions within the sidebar net to +1,

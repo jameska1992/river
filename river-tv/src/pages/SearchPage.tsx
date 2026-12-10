@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, type SearchResult } from '../api'
 import { FocusProvider, useFocusable } from '../hooks/useFocus'
+import { useRequestAvailability } from '../hooks/useRequestAvailability'
 import { Sidebar } from '../components/Sidebar'
 import { Row } from '../components/Row'
 import { PosterCard } from '../components/PosterCard'
@@ -18,6 +19,7 @@ export default function SearchPage() {
   const [result, setResult] = useState<SearchResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const requestsEnabled = useRequestAvailability()?.enabled ?? false
 
   // Debounce + race-protect: only commit the most recent in-flight
   // response. Without the alive flag a slow request landing after a
@@ -63,7 +65,14 @@ export default function SearchPage() {
           {error && <div style={styles.error}>{error}</div>}
 
           {q.trim() && !loading && !hasAnyResults && !error && (
-            <p style={styles.empty}>No results for "{q.trim()}".</p>
+            <div style={styles.emptyWrap}>
+              <p style={styles.empty}>No results for "{q.trim()}".</p>
+              {requestsEnabled && (
+                <RequestButton onSelect={() => navigate(`/request?q=${encodeURIComponent(q.trim())}`)}>
+                  Can't find it? Request "{q.trim()}"
+                </RequestButton>
+              )}
+            </div>
           )}
 
           {result && (
@@ -105,6 +114,17 @@ export default function SearchPage() {
         </main>
       </div>
     </FocusProvider>
+  )
+}
+
+// Hands a query that found nothing in the library to the Request page,
+// so it doesn't have to be typed again on the remote.
+function RequestButton({ onSelect, children }: { onSelect: () => void; children: React.ReactNode }) {
+  const ref = useFocusable<HTMLButtonElement>(onSelect, { overrides: { left: 'sidebar' } })
+  return (
+    <button ref={ref} tabIndex={-1} onClick={onSelect} style={styles.requestButton}>
+      {children}
+    </button>
   )
 }
 
@@ -201,9 +221,25 @@ const styles: Record<string, React.CSSProperties> = {
     flexDirection: 'column',
     gap: '1.5rem',
   },
+  emptyWrap: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: '1rem',
+  },
   empty: {
+    margin: 0,
     color: 'var(--text-muted)',
     fontSize: '1rem',
+  },
+  requestButton: {
+    padding: '0.75rem 1.4rem',
+    fontSize: '1.05rem',
+    color: 'var(--accent)',
+    background: 'var(--accent-soft)',
+    border: 'none',
+    borderRadius: '999px',
+    cursor: 'pointer',
   },
   error: {
     padding: '1rem 1.25rem',

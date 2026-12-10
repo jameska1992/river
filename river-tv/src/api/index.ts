@@ -29,6 +29,7 @@ export type {
   UploadResult,
   SearchResult, LibrarySearchResult, SearchResultItem, PersonSearchResult,
   MovieSearchResult, ShowSearchResult,
+  CalendarItem,
 } from './types'
 
 export const api = new RiverClient()

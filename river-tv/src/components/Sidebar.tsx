@@ -1,7 +1,8 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import {
   RiBookmarkLine,
+  RiCalendarEventLine,
   RiFilmLine,
   RiFoldersLine,
   RiHeadphoneLine,
@@ -12,6 +13,7 @@ import {
   RiTv2Line,
   RiUserSharedLine,
 } from 'react-icons/ri'
+import { api } from '../api'
 import { useAuth } from '../context/authContext'
 import { useFocusable } from '../hooks/useFocus'
 
@@ -41,6 +43,31 @@ const ITEMS: NavItem[] = [
   { label: 'Watchlist',   to: '/watchlist',   icon: <RiBookmarkLine />   },
 ]
 
+// Only shown when Radarr or Sonarr is configured (see useCalendarEnabled).
+const CALENDAR_ITEM: NavItem = { label: 'Calendar', to: '/calendar', icon: <RiCalendarEventLine /> }
+
+// The sidebar remounts on every page, so cache the availability answer per
+// server — otherwise the Calendar item would pop in after each navigation.
+const calendarEnabledCache = new Map<string, boolean>()
+
+function useCalendarEnabled(): boolean {
+  const base = api.apiBaseURL
+  const [enabled, setEnabled] = useState(() => calendarEnabledCache.get(base) ?? false)
+  useEffect(() => {
+    if (calendarEnabledCache.has(base)) return
+    let alive = true
+    api.getRequestAvailability()
+      .then(a => {
+        calendarEnabledCache.set(base, a.enabled)
+        if (alive) setEnabled(a.enabled)
+      })
+      // Hidden until confirmed available; don't cache so the next page retries.
+      .catch(() => {})
+    return () => { alive = false }
+  }, [base])
+  return enabled
+}
+
 export const SIDEBAR_RAIL_REM = 5
 export const SIDEBAR_EXPANDED_REM = 16
 
@@ -49,6 +76,8 @@ export function Sidebar() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [focusCount, setFocusCount] = useState(0)
+  const calendarEnabled = useCalendarEnabled()
+  const items = calendarEnabled ? [...ITEMS, CALENDAR_ITEM] : ITEMS
 
   // One callback shared by all items — increments on focus-in, decrements
   // on focus-out. Two-callback transitions within the sidebar net to +1,
@@ -72,7 +101,7 @@ export function Sidebar() {
       </div>
 
       <nav style={styles.nav}>
-        {ITEMS.map(item => (
+        {items.map(item => (
           <Item
             key={item.to}
             label={item.label}

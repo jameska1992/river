@@ -29,6 +29,7 @@ const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/original'
 const PROXIED_HOSTS = new Set([
   'image.tmdb.org',          // movies + TV (TMDB)
   'covers.openlibrary.org',  // audiobook covers (Open Library)
+  'artworks.thetvdb.com',    // Sonarr series posters (calendar)
 ])
 
 // TMDB size to request per variant. Posters render at card widths

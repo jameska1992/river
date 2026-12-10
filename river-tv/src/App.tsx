@@ -17,6 +17,7 @@ import MoviePlayerPage from './pages/MoviePlayerPage'
 import TVShowDetailPage from './pages/TVShowDetailPage'
 import EpisodePlayerPage from './pages/EpisodePlayerPage'
 import PersonDetailPage from './pages/PersonDetailPage'
+import CalendarPage from './pages/CalendarPage'
 import type { ReactNode } from 'react'
 
 function Protected({ children }: { children: ReactNode }) {
@@ -67,6 +68,7 @@ export default function App() {
       <Route path="/collections" element={<Protected><CollectionsPage /></Protected>} />
       <Route path="/search" element={<Protected><SearchPage /></Protected>} />
       <Route path="/watchlist" element={<Protected><WatchlistPage /></Protected>} />
+      <Route path="/calendar" element={<Protected><CalendarPage /></Protected>} />
       <Route path="/collections/:id" element={<Protected><CollectionDetailPage /></Protected>} />
       <Route path="/audiobooks" element={<Protected><AudiobooksPage /></Protected>} />
       <Route path="/audiobooks/:id" element={<Protected><AudiobookDetailPage /></Protected>} />

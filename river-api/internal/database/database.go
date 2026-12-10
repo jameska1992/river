@@ -61,7 +61,18 @@ func Migrate(db *gorm.DB) error {
 	); err != nil {
 		return err
 	}
+	if err := purgeSoftDeletedCollectionItems(db); err != nil {
+		return err
+	}
 	return createSearchIndexes(db)
+}
+
+// purgeSoftDeletedCollectionItems removes collection items left behind by
+// the old soft-delete on removal. Those rows still occupy
+// idx_col_item_unique and block re-adding the same media (#260). Items are
+// hard-deleted now, so after the first run this is a no-op.
+func purgeSoftDeletedCollectionItems(db *gorm.DB) error {
+	return db.Exec("DELETE FROM collection_items WHERE deleted_at IS NOT NULL").Error
 }
 
 // createSearchIndexes builds GIN trigram indexes backing fuzzy search. Each is

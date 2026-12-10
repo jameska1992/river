@@ -55,7 +55,9 @@ func (r *collectionRepository) Save(c *models.Collection) error {
 }
 
 func (r *collectionRepository) Delete(id string) error {
-	if err := r.db.Where("collection_id = ?", id).Delete(&models.CollectionItem{}).Error; err != nil {
+	// Hard-delete the items: a soft-deleted row still occupies
+	// idx_col_item_unique (see RemoveItem).
+	if err := r.db.Unscoped().Where("collection_id = ?", id).Delete(&models.CollectionItem{}).Error; err != nil {
 		return err
 	}
 	return r.db.Delete(&models.Collection{}, "id = ?", id).Error
@@ -94,9 +96,19 @@ func (r *collectionRepository) FindItemByMedia(collectionID, mediaType, mediaID 
 }
 
 func (r *collectionRepository) AddItem(item *models.CollectionItem) error {
-	return r.db.Create(item).Error
+	if err := r.db.Create(item).Error; err != nil {
+		// Two concurrent adds of the same media both pass the service's
+		// duplicate check; the loser hits the unique index here.
+		if isUniqueViolation(err) {
+			return apperrors.ErrConflict
+		}
+		return err
+	}
+	return nil
 }
 
+// RemoveItem hard-deletes the item. A soft-deleted row would still occupy
+// idx_col_item_unique, so the same media could never be re-added (#260).
 func (r *collectionRepository) RemoveItem(id string) error {
-	return r.db.Delete(&models.CollectionItem{}, "id = ?", id).Error
+	return r.db.Unscoped().Delete(&models.CollectionItem{}, "id = ?", id).Error
 }
